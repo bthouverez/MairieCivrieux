@@ -1,0 +1,793 @@
+/* ============================================================
+   PAGE « À CONSTRUIRE AVEC VOUS » (08/10/2026)
+   ------------------------------------------------------------
+   Dans un aperçu (club, indépendant, soignant, mairie), chaque
+   lien interne (« Lire l'article », « Je m'inscris », « Calendrier »,
+   une rubrique du menu…) ouvre cette page plutôt que de ne mener
+   nulle part : elle dit clairement que ce n'est qu'un aperçu, décrit
+   ce que contiendra la page une fois construite et propose d'en
+   parler. Bouton « retour » du navigateur et touche Échap ramènent
+   à l'aperçu.
+   21/10/2026 : plus aucun lien vers un site « exemple » (Champanges,
+   club de tennis, Bad Évian…) : un prospect ne doit jamais atterrir
+   sur le site d'une autre commune ou d'un autre club, ça ne
+   correspond pas à son aperçu. Tout reste dans l'aperçu.
+
+   API : window.PvBuild.init({ sector, name, slug, accent, contact })
+         window.PvBuild.open({ label, href })
+         window.PvBuild.extras = function (topic) { return [{title, items[]}] }
+   Les clics restent comptés par /assets/js/track.js (libellé + lien).
+   ============================================================ */
+(function () {
+	'use strict';
+	var doc = document;
+	var OPT = { sector: 'club', name: '', slug: '', accent: '#0d9488', contact: {} };
+	var box = null, lastFocus = null, isOpen = false;
+
+	function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+	function norm(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
+
+	/* -------------------------------------------------- sujets (club, pro, santé) */
+	var TOPICS = [
+		{ k: 'actualites', re: /actualit|article|nouvelle|news|lire la suite|a la une/, title: 'Les actualités', icon: 'ph-newspaper',
+			items: ['Publier une nouvelle en deux minutes, depuis un téléphone', 'Photos, vidéos et documents joints', 'Mise en avant automatique en page d’accueil (« À la une »)', 'Partage facile sur Facebook et Instagram', 'Archive classée par saison'] },
+		{ k: 'adhesion', re: /adher|adhesion|inscri|rejoindre|licence|j.?adhere|je m.?inscris|cotisation/, title: 'Les inscriptions', icon: 'ph-identification-card',
+			items: ['Formulaire d’adhésion en ligne, adapté à vos catégories', 'Pièces demandées : certificat médical, autorisation parentale, photo', 'Lien vers votre outil de paiement (HelloAsso, Ten’Up, virement…)', 'Tableau de suivi des dossiers pour le bureau', 'Rappels automatiques des pièces manquantes'] },
+		{ k: 'essai', re: /essai|essayer|decouvrir le club|seance offerte/, title: 'La séance d’essai', icon: 'ph-hand-waving',
+			items: ['Demande d’essai en trois questions (âge, niveau, créneau souhaité)', 'Le bureau reçoit la demande par e-mail', 'Suivi des essais jusqu’à l’adhésion', 'Message de bienvenue envoyé automatiquement'] },
+		{ k: 'calendrier', re: /calendrier|agenda|evenement|rencontre|match|planning|prochain/, title: 'Le calendrier', icon: 'ph-calendar-dots',
+			items: ['Matchs, tournois, stages et soirées du club au même endroit', 'Ajout à l’agenda du téléphone en un clic', 'Lieux et horaires de chaque rendez-vous', 'Mises à jour faites par le bureau, sans compétence technique'] },
+		{ k: 'resultats', re: /resultat|classement|competition|championnat|interclub|equipe [0-9]/, title: 'Résultats et compétitions', icon: 'ph-trophy',
+			items: ['Les équipes engagées et leur championnat', 'Résultats des rencontres et classements', 'Liens vers les fiches officielles de la fédération', 'Mise en avant des victoires et des montées'] },
+		{ k: 'galerie', re: /photo|galerie|album|video|vie du club/, title: 'La galerie photos', icon: 'ph-images',
+			items: ['Albums par saison et par événement', 'Ajout des photos depuis le téléphone', 'Reprise des plus belles photos de votre page Facebook', 'Affichage soigné sur téléphone et ordinateur'] },
+		{ k: 'reservation', re: /reserv|louer|court|creneau libre/, title: 'La réservation', icon: 'ph-calendar-check',
+			items: ['Lien direct vers votre outil de réservation actuel', 'Règles d’accès et horaires d’ouverture', 'Informations badge, invités, éclairage'] },
+		{ k: 'bureau', re: /bureau|organigramme|dirigeant|equipe pedagogique|benevole|qui sommes|entraineur/, title: 'Le bureau et l’équipe', icon: 'ph-users-three',
+			items: ['Présentation des membres du bureau et des encadrants', 'Rôles et adresses de contact par sujet', 'Appel aux bénévoles'] },
+		{ k: 'partenaires', re: /partenaire|sponsor|mecene/, title: 'Les partenaires', icon: 'ph-handshake',
+			items: ['Logos et liens des partenaires', 'Page « Devenir partenaire » avec vos offres', 'Mise en avant sur l’accueil'] },
+		{ k: 'boutique', re: /boutique|produit|maillot|textile/, title: 'La boutique', icon: 'ph-t-shirt',
+			items: ['Les articles du club en photos', 'Lien vers votre boutique en ligne ou bon de commande', 'Tailles, prix et délais'] },
+		{ k: 'documents', re: /document|reglement|statut|telecharg|pdf/, title: 'Documents', icon: 'ph-file-text',
+			items: ['Statuts, règlement intérieur, fiches d’inscription', 'Comptes rendus d’assemblée générale', 'Téléchargement en un clic'] },
+		{ k: 'espace', re: /espace|connexion|se connecter|membre|admin/, title: 'L’espace du bureau', icon: 'ph-lock-key',
+			items: ['Espace réservé au bureau pour tout mettre à jour soi-même', 'Actualités, créneaux, tarifs, photos : modifiables sans compétence technique', 'Plusieurs comptes avec des droits différents', 'Modules utiles : présences, déplacements, notes de frais, résultats'] },
+		{ k: 'contact', re: /contact|message|ecrire|envoyer|formulaire/, title: 'Le formulaire de contact', icon: 'ph-envelope-simple',
+			items: ['Les messages arrivent directement dans la boîte du bureau', 'Choix du sujet (inscription, essai, partenariat…) pour orienter la demande', 'Protection anti-spam, sans publier votre adresse'] },
+		{ k: 'tarifs', re: /tarif|prix|offre|formule/, title: 'Tarifs et formules', icon: 'ph-tag',
+			items: ['Vos tarifs à jour, par catégorie', 'Ce qui est compris dans chaque formule', 'Bouton d’inscription à côté de chaque tarif'] },
+		{ k: 'devis', re: /devis|estimation|projet/, title: 'La demande de devis', icon: 'ph-clipboard-text',
+			items: ['Formulaire guidé : type de travaux, surface, délai, photos', 'Demande reçue par e-mail, prête à chiffrer', 'Réponse automatique au client'] },
+		{ k: 'rdv', re: /rendez|rdv|prendre rendez|consultation/, title: 'La prise de rendez-vous', icon: 'ph-calendar-plus',
+			items: ['Lien vers votre agenda en ligne (Doctolib, Calendly…) ou demande de rappel', 'Motifs de consultation et durées', 'Rappels et informations pratiques avant la visite'] },
+		{ k: 'realisations', re: /realisation|chantier|portfolio|avant.?apres/, title: 'Les réalisations', icon: 'ph-images-square',
+			items: ['Chantiers en photos, avant / après', 'Classement par type de prestation', 'Ajout depuis le téléphone, sur place'] },
+		{ k: 'mentions', re: /mention|confidentialit|cookie|legal|accessibilit|donnees personnelles/, title: 'Mentions légales', icon: 'ph-scales',
+			items: ['Mentions légales et politique de confidentialité conformes', 'Mesure d’audience respectueuse, sans bandeau cookies', 'Déclaration d’accessibilité'] }
+	];
+
+	/* -------------------------------------------------- rubriques d'un site de mairie */
+	var MAIRIE = [
+		{ k: 'maire', re: /mot du maire|le maire/, title: 'Le mot du maire', icon: 'ph-quotes', items: ['Le message du maire aux habitants, avec sa photo', 'Mis à jour par le secrétariat quand il le souhaite'] },
+		{ k: 'conseil', re: /conseil municipal|elus|adjoint|commission|seances du conseil|comptes.rendus/, title: 'Le conseil municipal', icon: 'ph-users-three', items: ['Le maire, les adjoints et les conseillers, avec leurs délégations', 'Les commissions', 'Dates des séances et comptes rendus téléchargeables'] },
+		{ k: 'actes', re: /actes|deliberation|arrete|publication/, title: 'Actes administratifs', icon: 'ph-stamp', items: ['Délibérations, arrêtés et décisions, classés par année', 'Publication électronique conforme (réforme du 1er juillet 2022)', 'Recherche par mot-clé'] },
+		{ k: 'demarches', re: /demarche|etat civil|carte d.identite|passeport|recensement|liste electorale/, title: 'Vos démarches', icon: 'ph-file-text', items: ['Les démarches les plus demandées, expliquées simplement', 'Liens officiels service-public.fr', 'Pièces à fournir, délais, horaires'] },
+		{ k: 'urbanisme', re: /urbanisme|plu|permis|travaux|autorisation/, title: 'Urbanisme', icon: 'ph-house-line', items: ['Plan local d’urbanisme consultable en ligne', 'Autorisations : déclaration préalable, permis de construire', 'Dépôt dématérialisé (guichet unique)'] },
+		{ k: 'enfance', re: /enfance|ecole|cantine|periscolaire|garderie|creche|loisirs|jeunesse/, title: 'Enfance et jeunesse', icon: 'ph-backpack', items: ['École, cantine, garderie : horaires et inscriptions', 'Menus de la cantine', 'Centre de loisirs et petite enfance'] },
+		{ k: 'agenda', re: /agenda|evenement|manifestation/, title: 'L’agenda', icon: 'ph-calendar-dots', items: ['Les événements de la commune et des associations', 'Ajout à l’agenda du téléphone', 'Saisie par le secrétariat en deux minutes'] },
+		{ k: 'actualites', re: /actualit|article|lire la suite|toute la rubrique|a la une/, title: 'Les actualités', icon: 'ph-newspaper', items: ['Les nouvelles de la commune, avec photos', 'Alertes (travaux, coupures, météo) en bandeau', 'Publication depuis un téléphone'] },
+		{ k: 'salles', re: /salle|reserver|location|gite/, title: 'Réserver une salle', icon: 'ph-door-open', items: ['Les salles et gîtes communaux en photos', 'Tarifs et conditions de location', 'Demande de réservation en ligne'] },
+		{ k: 'signaler', re: /signaler|incident|probleme/, title: 'Signaler un problème', icon: 'ph-warning', items: ['Éclairage, voirie, dépôt sauvage : signalement avec photo', 'Suivi par le secrétariat'] },
+		{ k: 'services', re: /service|dechet|eau|transport|numero|assainissement|tri/, title: 'Services au quotidien', icon: 'ph-recycle', items: ['Déchets, eau, transports, numéros utiles', 'Calendrier de collecte', 'Informations des services intercommunaux'] },
+		{ k: 'vivre', re: /vivre|association|commerce|sante|bibliotheque|tourisme|patrimoine|histoire/, title: 'Vivre dans la commune', icon: 'ph-tree', items: ['Associations, commerces, santé, bibliothèque', 'Patrimoine, histoire et tourisme', 'Annuaire mis à jour par la mairie'] },
+		{ k: 'environnement', re: /environnement|nature|faune|zero pesticide|energie/, title: 'Environnement', icon: 'ph-leaf', items: ['Actions de la commune pour le cadre de vie', 'Conseils aux habitants', 'Espèces à surveiller, qualité de l’air'] },
+		{ k: 'contact', re: /contact|horaires|ecrire|nous trouver/, title: 'Contacter la mairie', icon: 'ph-envelope-simple', items: ['Formulaire de contact, horaires, plan d’accès', 'Les messages arrivent au secrétariat'] },
+		{ k: 'espace', re: /espace mairie|connexion|compte/, title: 'L’Espace Mairie', icon: 'ph-lock-key', items: ['Le secrétariat met à jour le site lui-même, sans compétence technique', 'Actualités, agenda, horaires, alertes, documents', 'Plusieurs comptes (secrétariat, élus)'] },
+		{ k: 'mentions', re: /mention|confidentialit|accessibilit|donnees personnelles|plan du site/, title: 'Pages légales', icon: 'ph-scales', items: ['Mentions légales, données personnelles, accessibilité', 'Plan du site'] }
+	];
+
+	function topicFor(label, href) {
+		var hay = norm(label) + ' ' + norm(href).replace(/[-_/.#]+/g, ' ');
+		var list = OPT.sector === 'mairie' ? MAIRIE : TOPICS;
+		for (var i = 0; i < list.length; i++) if (list[i].re.test(hay)) return list[i];
+		return null;
+	}
+
+	function ctas() {
+		if (OPT.sector === 'mairie') {
+			return '<a class="pvb-btn pvb-btn--main" href="tel:+33625965112"><i class="ph-bold ph-phone-call" aria-hidden="true"></i> M’appeler — 06 25 96 51 12</a>' +
+				'<a class="pvb-btn" href="mailto:contact@clicalaide.fr?subject=' + encodeURIComponent('Site de la mairie de ' + (OPT.name || '')) + '"><i class="ph-bold ph-envelope-simple" aria-hidden="true"></i> M’écrire</a>';
+		}
+		var cal = OPT.sector === 'club' ? '/offre-club/#club-calendar-days' : '/#contact';
+		return '<a class="pvb-btn pvb-btn--main" href="' + cal + '"><i class="ph-bold ph-calendar-check" aria-hidden="true"></i> En parler 20 minutes</a>' +
+			'<a class="pvb-btn" href="mailto:contact@clicalaide.fr?subject=' + encodeURIComponent('Aperçu — ' + (OPT.name || '')) + '"><i class="ph-bold ph-envelope-simple" aria-hidden="true"></i> M’écrire</a>';
+	}
+
+	function css() {
+		if (doc.getElementById('pvb-style')) return;
+		var s = doc.createElement('style');
+		s.id = 'pvb-style';
+		s.textContent =
+			'.pvb{position:fixed;inset:0;z-index:2147483000;overflow-y:auto;background:#f8fafc;color:#0f172a;font-family:Inter,"Plus Jakarta Sans",system-ui,sans-serif;-webkit-font-smoothing:antialiased;opacity:0;transform:translateY(12px);transition:opacity .25s ease,transform .25s ease}' +
+			'.pvb.is-on{opacity:1;transform:none}.pvb[hidden]{display:none}' +
+			'.pvb *{box-sizing:border-box}.pvb a{color:inherit}' +
+			'.pvb-top{position:relative;overflow:hidden;color:#fff;background:linear-gradient(135deg,var(--pvb-dark,#0f172a),color-mix(in srgb,var(--pvb-accent,#0d9488) 70%,var(--pvb-dark,#0f172a)));padding:22px 0 64px}' +
+			'.pvb-top:after{content:"";position:absolute;inset:0;opacity:.12;background-image:linear-gradient(rgb(255 255 255/.7) 1px,transparent 1px),linear-gradient(90deg,rgb(255 255 255/.7) 1px,transparent 1px);background-size:80px 80px;mask-image:linear-gradient(180deg,#000,transparent)}' +
+			'.pvb-w{width:min(980px,100% - 32px);margin:0 auto;position:relative;z-index:1}' +
+			'.pvb-back{display:inline-flex;align-items:center;gap:8px;background:rgb(255 255 255/.12);border:1px solid rgb(255 255 255/.3);color:#fff;font:inherit;font-weight:700;font-size:14px;padding:9px 14px;border-radius:10px;cursor:pointer}' +
+			'.pvb-back:hover{background:rgb(255 255 255/.2)}' +
+			'.pvb-pill{display:flex;width:max-content;max-width:100%;align-items:center;gap:7px;margin-top:30px;padding:6px 12px;border-radius:999px;background:rgb(255 255 255/.14);border:1px solid rgb(255 255 255/.35);font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}' +
+			'.pvb h1{font-size:clamp(30px,5.4vw,54px);line-height:1.04;margin:16px 0 10px;font-weight:900;letter-spacing:-.02em}' +
+			'.pvb h1 span{display:block;color:color-mix(in srgb,var(--pvb-accent,#0d9488) 45%,#fff)}' +
+			'.pvb-lead{font-size:clamp(16px,2vw,19px);max-width:680px;color:rgb(255 255 255/.86);margin:0;line-height:1.6}' +
+			'.pvb-body{margin-top:-40px;padding-bottom:56px}' +
+			'.pvb-card{background:#fff;border-radius:20px;box-shadow:0 20px 50px -30px rgb(15 23 42/.45);padding:clamp(20px,4vw,34px);border-top:4px solid var(--pvb-accent,#0d9488)}' +
+			'.pvb-card+.pvb-card{margin-top:18px}' +
+			'.pvb-card h2{margin:0 0 6px;font-size:22px;letter-spacing:-.01em;display:flex;align-items:center;gap:10px}' +
+			'.pvb-card h2 i{color:var(--pvb-accent,#0d9488);font-size:26px}' +
+			'.pvb-muted{color:#475569;line-height:1.65;margin:0}' +
+			'.pvb-grid{display:grid;gap:12px;margin:18px 0 0;padding:0;list-style:none}' +
+			'@media(min-width:720px){.pvb-grid{grid-template-columns:1fr 1fr}}' +
+			'.pvb-grid li{display:flex;gap:10px;align-items:flex-start;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:12px 14px;line-height:1.5;font-size:15px}' +
+			'.pvb-grid li i{color:var(--pvb-accent,#0d9488);margin-top:3px;flex:none}' +
+			'.pvb-real{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;background:color-mix(in srgb,var(--pvb-accent,#0d9488) 8%,#fff);border:1px dashed color-mix(in srgb,var(--pvb-accent,#0d9488) 55%,#fff);border-radius:14px;padding:14px 16px;margin-top:18px}' +
+			'.pvb-real p{margin:0;font-size:15px}' +
+			'.pvb-acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}' +
+			'.pvb-btn{display:inline-flex;align-items:center;gap:8px;padding:12px 18px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;text-decoration:none;font-weight:800;font-size:15px}' +
+			'.pvb-btn:hover{transform:translateY(-1px)}' +
+			/* 09/11 : le texte du bouton plein est calculé d'après la couleur de la
+			   commune (voir onAccent()) — sur un accent clair, du blanc serait illisible.
+			   !important : les feuilles de style de l'aperçu repeignent sinon les <a>. */
+			'.pvb-btn--main{background:var(--pvb-accent-btn,var(--pvb-accent,#0d9488));border-color:transparent;color:#fff!important}' +
+			'.pvb-btn--main i{color:#fff!important}' +
+			'.pvb-list{columns:2 220px;column-gap:24px;margin:14px 0 0;padding:0;list-style:none}' +
+			'.pvb-list li{break-inside:avoid;padding:6px 0;border-bottom:1px dashed #e2e8f0;font-size:14px}' +
+			'.pvb-list li b{display:block}' +
+			'.pvb-note{font-size:12px;color:#64748b;margin:14px 0 0}' +
+			'@media(prefers-reduced-motion:reduce){.pvb{transition:none}}' +
+			/* --- 09/11/2026 : avis sur l'aperçu --- */
+			'.pvb-avis{border-top-color:#f59e0b}' +
+			'.pvb-avis h2 i{color:#f59e0b}' +
+			'.pvb-rate{display:grid;gap:10px;grid-template-columns:repeat(2,1fr);margin-top:16px}' +
+			'@media(min-width:720px){.pvb-rate{grid-template-columns:repeat(4,1fr)}}' +
+			'.pvb-rate button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 10px;border-radius:14px;border:1px solid #e2e8f0;background:#fff;color:#0f172a;font:inherit;font-weight:700;font-size:14px;cursor:pointer;transition:transform .15s ease,border-color .15s ease,background .15s ease}' +
+			'.pvb-rate button i{font-size:26px;color:#94a3b8;transition:color .15s ease}' +
+			'.pvb-rate button:hover{transform:translateY(-2px);border-color:var(--pvb-accent,#0d9488);background:color-mix(in srgb,var(--pvb-accent,#0d9488) 7%,#fff)}' +
+			'.pvb-rate button:hover i{color:var(--pvb-accent,#0d9488)}' +
+			'.pvb-rate button[data-avis="non"]:hover{border-color:#94a3b8;background:#f8fafc}' +
+			'.pvb-rate button[data-avis="non"]:hover i{color:#64748b}' +
+			'.pvb-rate button[data-avis="emballe"]:hover i{color:#f59e0b}' +
+			'.pvb-thanks{display:flex;gap:10px;align-items:flex-start;background:color-mix(in srgb,var(--pvb-accent,#0d9488) 8%,#fff);border:1px solid color-mix(in srgb,var(--pvb-accent,#0d9488) 40%,#fff);border-radius:14px;padding:14px 16px;margin-top:16px;font-size:15px;line-height:1.55}' +
+			'.pvb-thanks i{color:var(--pvb-accent,#0d9488);font-size:22px;flex:none;margin-top:1px}' +
+			/* --- styles de mairies (prototypes complets) --- */
+			'.pvb-styles{display:grid;gap:12px;margin-top:18px;grid-template-columns:1fr}' +
+			'@media(min-width:640px){.pvb-styles{grid-template-columns:1fr 1fr}}' +
+			'@media(min-width:960px){.pvb-styles{grid-template-columns:1fr 1fr 1fr}}' +
+			'.pvb-style{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:14px 16px;border-radius:14px;border:1px solid #e2e8f0;background:#fff;color:#0f172a;font:inherit;cursor:pointer;position:relative;overflow:hidden;transition:transform .15s ease,border-color .15s ease,box-shadow .15s ease}' +
+			'.pvb-style:before{content:"";position:absolute;inset:0 auto 0 0;width:5px;background:var(--pvb-style,#0d9488)}' +
+			'.pvb-style:hover{transform:translateY(-2px);border-color:var(--pvb-style,#0d9488);box-shadow:0 14px 30px -22px rgb(15 23 42/.6)}' +
+			'.pvb-style b{font-size:16px;padding-left:6px}' +
+			'.pvb-style span{font-size:13px;color:#475569;line-height:1.45;padding-left:6px}' +
+			'.pvb-style em{font-style:normal;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--pvb-style,#0d9488);padding-left:6px}' +
+			/* --- vignette : le vrai site, en réduction (même principe que l'accueil du portfolio) --- */
+			'.pvb-style{padding:0;gap:0}' +
+			'.pvb-style:before{display:none}' +
+			'.pvb-style .pvb-shot{position:relative;width:100%;aspect-ratio:16/11;overflow:hidden;background:#fff;border-bottom:1px solid #e2e8f0;border-radius:13px 13px 0 0}' +
+			'.pvb-style .pvb-chrome{position:absolute;inset:0 0 auto 0;height:26px;z-index:2;display:flex;align-items:center;gap:5px;padding:0 10px;background:#0f172a;color:rgb(255 255 255/.55);font-size:10px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;border-radius:13px 13px 0 0}' +
+			'.pvb-style .pvb-dot{width:7px;height:7px;border-radius:50%;background:rgb(255 255 255/.25);flex:none}' +
+			'.pvb-style .pvb-chrome span{margin-left:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
+			'.pvb-style .pvb-shot iframe{position:absolute;top:26px;left:0;width:1280px;height:980px;border:0;transform-origin:top left;pointer-events:none;background:#fff;opacity:0;transition:opacity .4s ease}' +
+			'.pvb-style .pvb-shot iframe.is-on{opacity:1}' +
+			'.pvb-style .pvb-load{position:absolute;inset:26px 0 0 0;display:flex;align-items:center;justify-content:center;gap:8px;color:#94a3b8;font-size:12px;font-weight:600;background:#f8fafc}' +
+			'.pvb-style .pvb-shot:after{content:"";position:absolute;inset:26px 0 0 0;background:linear-gradient(180deg,transparent 60%,rgb(15 23 42/.07));pointer-events:none}' +
+			'.pvb-style .pvb-meta{display:flex;flex-direction:column;gap:4px;padding:12px 14px 14px;width:100%}' +
+			'.pvb-style .pvb-meta b,.pvb-style .pvb-meta span,.pvb-style .pvb-meta em{padding-left:0}' +
+			'.pvb-style .pvb-see{display:inline-flex;align-items:center;gap:6px;margin-top:6px;font-size:13px;font-weight:800;color:var(--pvb-style,#0d9488)}' +
+			'.pvb-style:hover .pvb-see i{transform:translateX(3px)}' +
+			'.pvb-style .pvb-see i{transition:transform .15s ease}' +
+			'@media(prefers-reduced-motion:reduce){.pvb-style .pvb-shot iframe{transition:none}}' +
+			/* --- « Pas vraiment » : pourquoi ? (étiquettes à cocher) --- */
+			'.pvb-why{margin-top:16px;border-top:1px dashed #e2e8f0;padding-top:16px}' +
+			'.pvb-why p{margin:0 0 12px;color:#475569;font-size:15px;line-height:1.55}' +
+			'.pvb-chips{display:flex;flex-wrap:wrap;gap:8px}' +
+			'.pvb-chip{display:inline-flex;align-items:center;gap:7px;padding:9px 14px;border-radius:999px;border:1px solid #cbd5e1;background:#fff;color:#334155;font:inherit;font-size:14px;font-weight:600;cursor:pointer;line-height:1.2;transition:border-color .15s ease,background .15s ease,color .15s ease}' +
+			'.pvb-chip:hover{border-color:var(--pvb-accent,#0d9488);color:#0f172a}' +
+			'.pvb-chip i{font-size:15px;color:#cbd5e1;transition:color .15s ease}' +
+			'.pvb-chip[aria-pressed="true"]{background:var(--pvb-accent-btn,var(--pvb-accent,#0d9488));border-color:transparent;color:#fff}' +
+			'.pvb-chip[aria-pressed="true"] i{color:#fff}' +
+			'.pvb-why textarea{width:100%;margin-top:12px;min-height:70px;border:1px solid #cbd5e1;border-radius:12px;padding:11px 13px;font:inherit;font-size:14px;color:#0f172a;background:#fff;resize:vertical}' +
+			'.pvb-why textarea:focus{outline:2px solid color-mix(in srgb,var(--pvb-accent,#0d9488) 55%,#fff);outline-offset:1px;border-color:var(--pvb-accent,#0d9488)}' +
+			'.pvb-why-acts{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:14px}' +
+			'.pvb-why-acts .pvb-note{margin:0}' +
+			'.pvb-undo{display:inline;border:0;background:none;padding:0;margin-left:4px;font:inherit;font-size:13px;color:#64748b;text-decoration:underline;cursor:pointer}' +
+			'.pvb-undo:hover{color:#0f172a}' +
+			/* --- visionneuse plein écran d\'un prototype --- */
+			'.pvb-viewer{position:fixed;inset:0;z-index:2147483100;display:flex;flex-direction:column;background:#0f172a}' +
+			'.pvb-viewer[hidden]{display:none}' +
+			'.pvb-vbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 14px;background:#0f172a;color:#fff;font-size:14px}' +
+			'.pvb-vbar strong{font-size:15px}' +
+			'.pvb-vbar .pvb-vspacer{flex:1}' +
+			'.pvb-vbar button,.pvb-vbar a{display:inline-flex;align-items:center;gap:7px;padding:8px 13px;border-radius:9px;border:1px solid rgb(255 255 255/.28);background:rgb(255 255 255/.1);color:#fff;font:inherit;font-weight:700;font-size:13px;text-decoration:none;cursor:pointer}' +
+			'.pvb-vbar button:hover,.pvb-vbar a:hover{background:rgb(255 255 255/.2)}' +
+			'.pvb-vnote{font-size:12px;color:rgb(255 255 255/.72);width:100%;margin:0}' +
+			'.pvb-viewer iframe{flex:1;width:100%;border:0;background:#fff}' +
+			/* --- fenêtre « vous êtes de retour » --- */
+			'.pvb-ask{position:fixed;inset:0;z-index:2147483050;display:flex;align-items:center;justify-content:center;padding:16px;overflow-y:auto;background:rgb(15 23 42/.55);color:#0f172a;font-family:Inter,"Plus Jakarta Sans",system-ui,sans-serif;opacity:0;transition:opacity .25s ease}' +
+			'.pvb-ask.is-on{opacity:1}.pvb-ask[hidden]{display:none}' +
+			'.pvb-ask *{box-sizing:border-box}.pvb-ask a{color:inherit}' +
+			'.pvb-ask .pvb-card{max-width:620px;width:100%;max-height:88vh;overflow:auto}' +
+			'@media(prefers-reduced-motion:reduce){.pvb-ask{transition:none}}';
+		doc.head.appendChild(s);
+	}
+
+	/* ============================================================
+	   09/11/2026 — « L'aperçu vous a plu ? » et styles de mairies
+	   ------------------------------------------------------------
+	   Beaucoup de visiteurs s'arrêtent à l'aperçu sans jamais répondre
+	   au mail. Deux ajouts pour le savoir sans rien leur demander de
+	   plus qu'un clic :
+	     • un avis en quatre niveaux, tout en haut de cette page ;
+	     • les prototypes de mairies déjà réalisés, pour qu'ils voient
+	       d'autres identités graphiques possibles.
+	   L'avis part par assets/js/track.js (window.NM_TRACK.event) : mêmes
+	   règles que les autres statistiques — rien pour l'administrateur,
+	   rien si le navigateur demande « Ne pas suivre », aucun cookie.
+	   Il se lit dans /admin/ → Visites, à côté de chaque visite.
+	   ============================================================ */
+	var AVIS_MARK = 'AVIS';
+	var AVIS = [
+		{ k: 'non', label: 'Pas vraiment', icon: 'ph-hand-palm' },
+		{ k: 'moyen', label: 'Moyen', icon: 'ph-scales' },
+		{ k: 'sympa', label: 'Sympa', icon: 'ph-thumbs-up' },
+		{ k: 'emballe', label: 'Très emballé', icon: 'ph-confetti' }
+	];
+	var AVIS_THANKS = {
+		non: 'Merci de l’avoir dit franchement — c’est ce qui m’aide le plus.',
+		moyen: 'Merci ! Cet aperçu est volontairement générique : avec vos vrais contenus, vos photos et vos couleurs, il change beaucoup. Dites-moi ce que vous changeriez.',
+		sympa: 'Merci ! Rien n’est figé : couleurs, photos, rubriques — tout se construit avec vous.',
+		emballe: 'Merci beaucoup ! On peut en parler quand vous voulez, en quinze minutes, en visio ou par téléphone.'
+	};
+	/* Prototypes complets publiés sur clicalaide.fr, avec des identités
+	   graphiques différentes. Même origine que cette page : la visionneuse
+	   peut donc retirer le bandeau « Maquette » (classe .m-maquette) avant
+	   de les montrer — un prospect ne doit pas croire qu'on lui présente
+	   le site officiel d'une autre commune. */
+	var PROTOS = [
+		{ slug: 'champanges', name: 'Champanges', color: '#0e7490', note: 'Sobre et institutionnel' },
+		{ slug: 'vinzier', name: 'Vinzier', color: '#15803d', note: 'Chaleureux, orienté village' },
+		{ slug: 'marin', name: 'Marin', color: '#1d4ed8', note: 'Clair et très lisible' },
+		{ slug: 'abondance', name: 'Abondance', color: '#b45309', note: 'Montagne et tourisme' },
+		{ slug: 'la-forclaz', name: 'La Forclaz', color: '#be123c', note: 'Affirmé, grandes photos' }
+	];
+
+	function avisKey() { return 'pvb-avis-' + (OPT.slug || OPT.name || 'apercu'); }
+	function avisDone() {
+		try { return window.sessionStorage.getItem(avisKey()) || ''; } catch (e) { return avisMem || ''; }
+	}
+	var avisMem = '';
+	/** Session admin ouverte dans ce navigateur : c'est Nathan qui regarde son
+	 *  propre aperçu. Rien n'est envoyé (track.js s'en charge) et rien n'est
+	 *  mémorisé non plus, sinon un simple essai resterait affiché sur la page
+	 *  qu'il est en train de préparer. */
+	function isAdminHere() {
+		try { return !!window.localStorage.getItem('nm-portfolio-auth'); } catch (e) { return false; }
+	}
+	function avisSave(k) {
+		if (isAdminHere()) return;
+		avisMem = k;
+		try { window.sessionStorage.setItem(avisKey(), k); } catch (e) { /* stockage bloqué */ }
+	}
+	/** Retour en arrière : le visiteur s'est trompé de bouton. */
+	function avisReset() {
+		avisMem = '';
+		try { window.sessionStorage.removeItem(avisKey()); } catch (e) { /* stockage bloqué */ }
+	}
+	/** Envoie l'avis avec les statistiques de visite (jamais bloquant). */
+	function avisSend(item) {
+		try {
+			if (window.NM_TRACK && window.NM_TRACK.event) {
+				window.NM_TRACK.event('[[' + AVIS_MARK + ':' + item.k + ']] L’aperçu vous a plu ? → ' + item.label);
+			}
+		} catch (e) { /* jamais d'erreur visible */ }
+	}
+
+	function avisButtonsHtml() {
+		return '<div class="pvb-rate" role="group" aria-label="Votre avis sur l’aperçu">' +
+			AVIS.map(function (a) {
+				return '<button type="button" data-avis="' + a.k + '"><i class="ph-duotone ' + a.icon + '" aria-hidden="true"></i>' + esc(a.label) + '</button>';
+			}).join('') + '</div>';
+	}
+
+	/** « Ce n'était pas le bon bouton ? » : on efface et on repropose les quatre choix.
+	 *  Ce qui est déjà parti est parti — c'est le dernier avis reçu qui fait foi côté admin. */
+	function handleUndo(e, scope) {
+		var u = e.target.closest ? e.target.closest('[data-avis-undo]') : null;
+		if (!u) return false;
+		e.preventDefault();
+		avisReset();
+		var card = scope.querySelector('#pvb-avis') || scope.querySelector('.pvb-card');
+		if (!card) return true;
+		var thanks = card.querySelector('.pvb-thanks');
+		var why = card.querySelector('#pvb-why');
+		if (why) why.remove();
+		if (thanks) thanks.outerHTML = avisButtonsHtml();
+		return true;
+	}
+
+	/** Clic sur une étiquette ou sur « OK ». Renvoie true si l'événement est traité. */
+	function handleWhy(e, scope) {
+		var chip = e.target.closest ? e.target.closest('.pvb-chip[data-why]') : null;
+		if (chip) {
+			e.preventDefault();
+			var on = chip.getAttribute('aria-pressed') === 'true';
+			chip.setAttribute('aria-pressed', on ? 'false' : 'true');
+			var ic = chip.querySelector('i');
+			if (ic) ic.className = 'ph-bold ' + (on ? 'ph-circle' : 'ph-check-circle');
+			return true;
+		}
+		if (e.target.closest && e.target.closest('[data-why-ok]')) { e.preventDefault(); whySend(scope); return true; }
+		return false;
+	}
+
+	function avisCardHtml() {
+		var chosen = avisDone();
+		return '<section class="pvb-card pvb-avis" id="pvb-avis">' +
+			'<h2><i class="ph-duotone ph-chat-teardrop-dots" aria-hidden="true"></i> L’aperçu vous a plu ?</h2>' +
+			'<p class="pvb-muted">Un clic suffit, vous n’avez rien à écrire ni à envoyer. Cela m’aide à savoir si je suis sur la bonne voie.</p>' +
+			(chosen ? avisThanksHtml(chosen) : avisButtonsHtml()) +
+		'</section>';
+	}
+	/* « Pas vraiment » : on demande pourquoi, en un clic. Plusieurs réponses
+	   possibles, plus une zone libre, puis « OK » — rien à envoyer par mail. */
+	var AVIS_RAISONS = [
+		{ k: 'style', label: 'Le style graphique ne me plaît pas' },
+		{ k: 'actuel', label: 'Trop différent de notre site actuel' },
+		{ k: 'clair', label: 'L’interface n’est pas claire' },
+		{ k: 'timing', label: 'Ce n’est pas le bon moment' },
+		{ k: 'budget', label: 'Pas le budget en ce moment' },
+		{ k: 'vote', label: 'Le budget n’est pas voté' },
+		{ k: 'refait', label: 'Notre site vient d’être refait' },
+		{ k: 'presta', label: 'Nous avons déjà un prestataire' },
+		{ k: 'decideur', label: 'Ce n’est pas moi qui décide' },
+		{ k: 'compris', label: 'Je n’ai pas bien compris l’offre' },
+		{ k: 'manque', label: 'Il manque trop de choses' },
+		{ k: 'generique', label: 'Trop générique, pas assez « nous »' }
+	];
+	function whyHtml() {
+		return '<div class="pvb-why" id="pvb-why">' +
+			'<p>Qu’est-ce qui ne va pas ? Cochez ce qui s’applique — c’est anonyme, et ça m’aide vraiment.</p>' +
+			'<div class="pvb-chips">' + AVIS_RAISONS.map(function (r) {
+				return '<button type="button" class="pvb-chip" data-why="' + esc(r.k) + '" aria-pressed="false">' +
+					'<i class="ph-bold ph-circle" aria-hidden="true"></i>' + esc(r.label) + '</button>';
+			}).join('') + '</div>' +
+			'<textarea data-why-text maxlength="200" placeholder="Autre chose ? (facultatif)"></textarea>' +
+			'<div class="pvb-why-acts">' +
+				'<button type="button" class="pvb-btn pvb-btn--main" data-why-ok><i class="ph-bold ph-check" aria-hidden="true"></i> OK</button>' +
+				'<p class="pvb-note">Rien ne part tant que vous n’avez pas cliqué sur OK.</p>' +
+			'</div>' +
+		'</div>';
+	}
+	/** Envoie les raisons cochées (et le texte libre) puis remercie. */
+	function whySend(scope) {
+		var picked = Array.prototype.slice.call(scope.querySelectorAll('.pvb-chip[aria-pressed="true"]'))
+			.map(function (b) { return b.textContent.replace(/\s+/g, ' ').trim(); });
+		var ta = scope.querySelector('[data-why-text]');
+		var free = ta ? String(ta.value || '').replace(/\s+/g, ' ').trim().slice(0, 200) : '';
+		if (picked.length || free) {
+			try {
+				if (window.NM_TRACK && window.NM_TRACK.event) {
+					window.NM_TRACK.event('[[' + AVIS_MARK + '_POURQUOI]] ' + (picked.join(' · ') || '—') + (free ? ' — « ' + free + ' »' : ''));
+				}
+			} catch (e) { /* jamais d'erreur visible */ }
+		}
+		var zone = scope.querySelector('#pvb-why');
+		if (zone) {
+			zone.outerHTML = '<div class="pvb-thanks" style="margin-top:16px"><i class="ph-bold ph-heart" aria-hidden="true"></i><span>' +
+				(picked.length || free
+					? 'Merci, c’est noté. Si vous voulez qu’on en reparle, un appel de deux minutes suffit : 06 25 96 51 12.'
+					: 'Pas de souci, merci quand même d’avoir cliqué !') +
+				'</span></div>';
+		}
+	}
+
+	function avisThanksHtml(k) {
+		return '<div class="pvb-thanks"><i class="ph-bold ph-check-circle" aria-hidden="true"></i><span>' +
+			esc(AVIS_THANKS[k] || 'Merci pour votre retour !') +
+			(k !== 'non' && OPT.sector === 'mairie' ? ' <strong>Vous pouvez aussi regarder d’autres styles de sites de mairies, juste en dessous.</strong>' : '') +
+			' <button type="button" class="pvb-undo" data-avis-undo>Ce n’était pas le bon bouton ?</button>' +
+			'</span></div>' +
+			(k === 'non' ? whyHtml() : '');
+	}
+
+	/** Une vignette = le vrai site, affiché en réduction dans un petit cadre de
+	 *  navigateur (même principe que les réalisations de la page d'accueil, mais
+	 *  sans voile ni flou : on veut que le style se voie tout de suite). */
+	function styleCardHtml(x) {
+		return '<button type="button" class="pvb-style" data-proto="' + esc(x.slug) + '" style="--pvb-style:' + esc(x.color) + '" aria-label="Voir le site de ' + esc(x.name) + ' en entier">' +
+			'<span class="pvb-shot">' +
+				'<span class="pvb-chrome"><i class="pvb-dot"></i><i class="pvb-dot"></i><span>clicalaide.fr/' + esc(x.slug) + '/</span></span>' +
+				'<span class="pvb-load"><i class="ph-bold ph-spinner-gap" aria-hidden="true"></i> Chargement de l’aperçu…</span>' +
+				// sandbox="allow-same-origin" : AUCUN script ne tourne dans la vignette.
+				// 1) elle n'enregistre donc pas de visite (assets/js/track.js ne démarre
+				//    même pas, quelle que soit la version en cache du site de démo) ;
+				// 2) les animations d'apparition au défilement ne masquent plus rien,
+				//    la vignette montre davantage de contenu ;
+				// 3) l'origine reste la même, donc le bandeau « Maquette » peut être retiré.
+				'<iframe data-shot="' + esc(x.slug) + '" title="Aperçu du site de ' + esc(x.name) + '" tabindex="-1" aria-hidden="true" scrolling="no" loading="lazy" sandbox="allow-same-origin"></iframe>' +
+			'</span>' +
+			'<span class="pvb-meta">' +
+				'<em>Site complet</em><b>' + esc(x.name) + '</b><span>' + esc(x.note) + '</span>' +
+				'<span class="pvb-see">Le parcourir en entier <i class="ph-bold ph-arrow-right" aria-hidden="true"></i></span>' +
+			'</span>' +
+		'</button>';
+	}
+
+	function stylesCardHtml() {
+		if (OPT.sector !== 'mairie') return '';
+		return '<section class="pvb-card" id="pvb-styles"><h2><i class="ph-duotone ph-palette" aria-hidden="true"></i> D’autres styles possibles</h2>' +
+			'<p class="pvb-muted">Voici des sites de mairies complets que j’ai réalisés, chacun avec son identité graphique. Ce que vous voyez ci-dessous, ce sont les vrais sites : cliquez sur l’un d’eux pour le parcourir en entier.</p>' +
+			'<div class="pvb-styles">' + PROTOS.map(styleCardHtml).join('') + '</div>' +
+			'<p class="pvb-note">Ces sites sont des propositions réalisées par Clic à l’aide : ce ne sont pas les sites officiels de ces communes.</p>' +
+		'</section>';
+	}
+
+	/* ---------------------------------------------- chargement des vignettes
+	   Cinq sites complets, ce n'est pas rien : chaque vignette n'est chargée
+	   que lorsqu'elle approche de l'écran, une à la fois, et le bandeau
+	   « Maquette » y est retiré comme dans la visionneuse. */
+	function mountShots(root) {
+		var frames = Array.prototype.slice.call((root || doc).querySelectorAll('iframe[data-shot]'));
+		if (!frames.length) return;
+		var queue = [], loading = false;
+		var fit = function (f) {
+			var shot = f.parentNode;
+			if (!shot) return;
+			var w = shot.clientWidth;
+			if (!w) return;
+			f.style.transform = 'scale(' + (w / 1280) + ')';
+			f.style.height = Math.ceil((shot.clientHeight - 26) / (w / 1280)) + 'px';
+		};
+		var next = function () {
+			if (loading || !queue.length) return;
+			loading = true;
+			var f = queue.shift();
+			var slug = f.getAttribute('data-shot');
+			fit(f);
+			f.addEventListener('load', function () {
+				stripMaquette(f.contentWindow);
+				try { f.contentWindow.document.documentElement.style.scrollbarWidth = 'none'; } catch (e) { /* autre origine */ }
+				f.classList.add('is-on');
+				var load = f.parentNode && f.parentNode.querySelector('.pvb-load');
+				if (load) load.remove();
+				fit(f);
+				loading = false;
+				setTimeout(next, 120);
+			}, { once: true });
+			// « nm-vignette » : lu par assets/js/track.js, qui n'enregistre alors
+			// aucune visite — une vignette qui se charge toute seule n'est pas une visite.
+			f.src = '/' + slug + '/?nm-vignette=1';
+		};
+		var start = function (f) { if (!f.src) { queue.push(f); next(); } };
+		if (window.IntersectionObserver) {
+			var io = new IntersectionObserver(function (entries) {
+				entries.forEach(function (e) { if (e.isIntersecting) { io.unobserve(e.target); start(e.target); } });
+			}, { rootMargin: '300px' });
+			frames.forEach(function (f) { io.observe(f); });
+		} else {
+			frames.forEach(start);
+		}
+		if (window.ResizeObserver) {
+			var ro = new ResizeObserver(function () { frames.forEach(function (f) { if (f.src) fit(f); }); });
+			frames.forEach(function (f) { if (f.parentNode) ro.observe(f.parentNode); });
+		} else {
+			window.addEventListener('resize', function () { frames.forEach(function (f) { if (f.src) fit(f); }); });
+		}
+	}
+
+	/* ------------------------------------------------------------------
+	   Contraste du bouton plein (« M'appeler », « Continuer ma visite »…).
+	   Le texte reste BLANC — c'est l'identité du bouton sur tout le site —
+	   et c'est le fond qui est assombri juste ce qu'il faut pour atteindre
+	   un rapport de contraste de 4,5:1 (seuil WCAG AA pour du texte normal).
+	   Sur un bleu ou un bordeaux franc, rien ne bouge ; sur un turquoise ou
+	   un ocre clair, la couleur est à peine foncée et reste reconnaissable.
+	   ------------------------------------------------------------------ */
+	function lum(rgb) {
+		var c = rgb.map(function (v) {
+			v = v / 255;
+			return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+		});
+		return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+	}
+	function toRgb(hex) {
+		var m = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(String(hex || ''));
+		if (!m) return null;
+		var h = m[1].length === 3 ? m[1].replace(/./g, function (c) { return c + c; }) : m[1];
+		return [0, 2, 4].map(function (i) { return parseInt(h.substr(i, 2), 16); });
+	}
+	function toHex(rgb) {
+		return '#' + rgb.map(function (v) {
+			var x = Math.max(0, Math.min(255, Math.round(v))).toString(16);
+			return x.length === 1 ? '0' + x : x;
+		}).join('');
+	}
+	/** La couleur de la commune, assombrie si besoin pour que le blanc reste lisible. */
+	function accentForWhite(hex) {
+		var rgb = toRgb(hex);
+		if (!rgb) return '#0d9488';
+		for (var i = 0; i < 25 && (1.05 / (lum(rgb) + 0.05)) < 4.5; i++) {
+			rgb = rgb.map(function (v) { return v * 0.94; });
+		}
+		return toHex(rgb);
+	}
+
+	/* ---------------------------------------------- visionneuse d'un prototype */
+	var viewer = null, viewerTimer = null;
+	/** Retire le bandeau « Maquette » : on présente un style, pas un site officiel. */
+	function stripMaquette(win) {
+		try {
+			var d = win.document;
+			var n = 0;
+			d.querySelectorAll('.m-maquette').forEach(function (el) { el.remove(); n++; });
+			// Repli si la classe change un jour : on vise le bandeau par son texte,
+			// jamais un bloc long (on ne veut pas effacer une vraie page).
+			if (!n) {
+				Array.prototype.slice.call(d.querySelectorAll('header div, body > div, header p')).forEach(function (el) {
+					var t = (el.textContent || '').trim();
+					if (t.length < 400 && /maquette non officielle/i.test(t)) { el.style.display = 'none'; n++; }
+				});
+			}
+			return n;
+		} catch (e) { return -1; } // origine différente : on laisse la page telle quelle
+	}
+	function buildViewer() {
+		if (viewer) return viewer;
+		viewer = doc.createElement('div');
+		viewer.className = 'pvb-viewer';
+		viewer.hidden = true;
+		viewer.setAttribute('role', 'dialog');
+		viewer.setAttribute('aria-modal', 'true');
+		viewer.innerHTML =
+			'<div class="pvb-vbar">' +
+				'<button type="button" data-proto-close><i class="ph-bold ph-arrow-left" aria-hidden="true"></i> Revenir à mon aperçu</button>' +
+				'<strong id="pvb-vname"></strong>' +
+				'<span class="pvb-vspacer"></span>' +
+				'<a id="pvb-vtab" target="_blank" rel="noopener"><i class="ph-bold ph-arrow-square-out" aria-hidden="true"></i> Ouvrir dans un onglet</a>' +
+				'<p class="pvb-vnote">Exemple de site complet réalisé par Clic à l’aide. Ce n’est pas le site officiel de cette commune.</p>' +
+			'</div>' +
+			'<iframe id="pvb-vframe" title="Exemple de site de mairie"></iframe>';
+		doc.body.appendChild(viewer);
+		viewer.addEventListener('click', function (e) { if (e.target.closest('[data-proto-close]')) closeProto(); });
+		doc.addEventListener('keydown', function (e) { if (viewer && !viewer.hidden && e.key === 'Escape') closeProto(); });
+		return viewer;
+	}
+	function openProto(slug) {
+		var x = PROTOS.filter(function (y) { return y.slug === slug; })[0];
+		if (!x) return;
+		buildViewer();
+		var frame = viewer.querySelector('#pvb-vframe');
+		viewer.querySelector('#pvb-vname').textContent = 'Mairie de ' + x.name;
+		viewer.querySelector('#pvb-vtab').href = '/' + x.slug + '/';
+		viewer.hidden = false;
+		doc.documentElement.style.overflow = 'hidden';
+		frame.onload = function () {
+			stripMaquette(frame.contentWindow);
+			// Le bandeau peut être (re)posé par les scripts du site : on repasse
+			// quelques secondes, puis on arrête (aucune surveillance permanente).
+			clearInterval(viewerTimer);
+			var tries = 0;
+			viewerTimer = setInterval(function () {
+				if (++tries > 20 || !viewer || viewer.hidden) { clearInterval(viewerTimer); return; }
+				stripMaquette(frame.contentWindow);
+			}, 250);
+		};
+		frame.src = '/' + x.slug + '/';
+		if (window.NM_TRACK && window.NM_TRACK.event) window.NM_TRACK.event('Style de mairie ouvert → /' + x.slug + '/');
+	}
+	function closeProto() {
+		if (!viewer || viewer.hidden) return;
+		clearInterval(viewerTimer);
+		viewer.hidden = true;
+		viewer.querySelector('#pvb-vframe').src = 'about:blank';
+		if (!isOpen) doc.documentElement.style.overflow = '';
+	}
+
+	function build() {
+		if (box) return box;
+		css();
+		// Icônes Phosphor (déjà chargées par l'aperçu club ; l'aperçu mairie utilise Lucide).
+		if (!doc.querySelector('script[src*="phosphor-icons"]')) {
+			var ps = doc.createElement('script');
+			ps.src = 'https://unpkg.com/@phosphor-icons/web@2.1.1';
+			doc.head.appendChild(ps);
+		}
+		box = doc.createElement('div');
+		box.className = 'pvb';
+		box.id = 'a-construire';
+		box.hidden = true;
+		box.setAttribute('role', 'dialog');
+		box.setAttribute('aria-modal', 'true');
+		box.setAttribute('aria-labelledby', 'pvb-title');
+		doc.body.appendChild(box);
+		box.addEventListener('click', function (e) {
+			if (handleUndo(e, box)) return;
+			if (handleWhy(e, box)) return;
+			var rate = e.target.closest ? e.target.closest('[data-avis]') : null;
+			if (rate) {
+				e.preventDefault();
+				var k = rate.getAttribute('data-avis');
+				var item = AVIS.filter(function (a) { return a.k === k; })[0];
+				if (item) { avisSend(item); avisSave(k); }
+				var card = box.querySelector('#pvb-avis .pvb-rate');
+				if (card) card.outerHTML = avisThanksHtml(k);
+				return;
+			}
+			var proto = e.target.closest ? e.target.closest('[data-proto]') : null;
+			if (proto) { e.preventDefault(); openProto(proto.getAttribute('data-proto')); return; }
+			if (e.target.closest('[data-pvb-back]')) { e.preventDefault(); close(true); return; }
+			if (e.target.closest('[data-pvb-talk]')) {
+				e.preventDefault();
+				var tk = box.querySelector('#pvb-talk');
+				if (tk) { try { tk.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); } catch (err) { tk.scrollIntoView(); } }
+			}
+		});
+		doc.addEventListener('keydown', function (e) {
+			if (viewer && !viewer.hidden) return; // la visionneuse gère sa propre touche Échap
+			if (isOpen && e.key === 'Escape') close(true);
+		});
+		window.addEventListener('popstate', function () { if (isOpen && window.location.hash !== '#a-construire') close(false); });
+		return box;
+	}
+
+	function open(o) {
+		o = o || {};
+		build();
+		var t = topicFor(o.label || '', o.href || '');
+		var title = (t && t.title) || (o.label ? o.label.replace(/\s+/g, ' ').trim().slice(0, 70) : 'Cette page');
+		var items = (t && t.items) || ['Le contenu de cette page, rédigé avec vous à partir de vos informations', 'Vos photos et vos documents', 'Mise à jour par vous-même, sans compétence technique'];
+		var who = OPT.sector === 'mairie' ? 'le secrétariat' : (OPT.sector === 'club' ? 'le bureau' : 'vous');
+		var extra = typeof window.PvBuild.extras === 'function' ? (window.PvBuild.extras(t ? t.k : '', o) || []) : [];
+		box.style.setProperty('--pvb-accent', OPT.accent || '#0d9488');
+		box.style.setProperty('--pvb-accent-btn', accentForWhite(OPT.accent || '#0d9488'));
+		if (OPT.dark) box.style.setProperty('--pvb-dark', OPT.dark);
+		box.innerHTML =
+			'<header class="pvb-top"><div class="pvb-w">' +
+				'<button type="button" class="pvb-back" data-pvb-back><i class="ph-bold ph-arrow-left" aria-hidden="true"></i> Retour à l’aperçu</button>' +
+				'<p class="pvb-pill"><i class="ph-bold ph-eye" aria-hidden="true"></i> Ceci n’est qu’un aperçu</p>' +
+				'<h1 id="pvb-title">À construire avec vous<span>' + esc(title) + '</span></h1>' +
+				'<p class="pvb-lead">Cette page n’existe pas encore. Sur le futur site' + (OPT.name ? ' (' + esc(OPT.name) + ')' : '') + ', elle sera construite ensemble avec vos vrais contenus, puis tenue à jour par ' + who + ', sans compétence technique.</p>' +
+			'</div></header>' +
+			'<div class="pvb-body"><div class="pvb-w">' +
+				avisCardHtml() +
+				stylesCardHtml() +
+				'<section class="pvb-card"><h2><i class="ph-duotone ' + esc((t && t.icon) || 'ph-hammer') + '" aria-hidden="true"></i> Ce que contiendra cette page</h2>' +
+					'<ul class="pvb-grid">' + items.map(function (x) { return '<li><i class="ph-bold ph-check-circle" aria-hidden="true"></i><span>' + esc(x) + '</span></li>'; }).join('') + '</ul>' +
+					'<div class="pvb-real"><p><i class="ph-bold ph-sparkle" aria-hidden="true"></i> Envie de voir le résultat ? On construit cette page ensemble, avec vos vrais contenus, et elle prend sa place dans votre site.</p>' +
+						'<button type="button" class="pvb-btn" data-pvb-talk>En parler <i class="ph-bold ph-arrow-down" aria-hidden="true"></i></button></div>' +
+				'</section>' +
+				extra.map(function (x) {
+					return '<section class="pvb-card"><h2><i class="ph-duotone ' + esc(x.icon || 'ph-info') + '" aria-hidden="true"></i> ' + esc(x.title) + '</h2>' +
+						(x.text ? '<p class="pvb-muted">' + esc(x.text) + '</p>' : '') +
+						(x.items && x.items.length ? '<ul class="pvb-list">' + x.items.map(function (it) { return '<li>' + (it.b ? '<b>' + esc(it.b) + '</b>' : '') + esc(it.t || '') + '</li>'; }).join('') + '</ul>' : '') +
+						(x.note ? '<p class="pvb-note">' + esc(x.note) + '</p>' : '') + '</section>';
+				}).join('') +
+				'<section class="pvb-card" id="pvb-talk"><h2><i class="ph-duotone ph-chats-circle" aria-hidden="true"></i> On en parle ?</h2>' +
+					'<p class="pvb-muted">Je m’appelle Nathan Marzilli (Clic à l’aide). C’est moi qui prépare ' + (OPT.sector === 'mairie' ? 'les sites de mairies' : 'ces sites') + ' de bout en bout, et je reste votre interlocuteur ensuite — il n’y a pas de standard, pas de service commercial.</p>' +
+					'<p class="pvb-muted" style="margin-top:10px">Le plus simple, c’est souvent le téléphone : <strong>n’hésitez pas à m’appeler deux minutes</strong> si quelque chose vous intrigue, même une toute petite question. Je suis joignable à peu près à n’importe quel moment de la journée ; si je ne décroche pas, c’est que je suis occupé sur le moment, et je vous rappelle.</p>' +
+					'<div class="pvb-acts">' + ctas() + '<button type="button" class="pvb-btn" data-pvb-back><i class="ph-bold ph-arrow-left" aria-hidden="true"></i> Revenir à l’aperçu</button></div>' +
+				'</section>' +
+			'</div></div>';
+		lastFocus = doc.activeElement;
+		box.hidden = false;
+		box.scrollTop = 0;
+		doc.documentElement.style.overflow = 'hidden';
+		requestAnimationFrame(function () { box.classList.add('is-on'); var b = box.querySelector('.pvb-back'); if (b) b.focus({ preventScroll: true }); mountShots(box); });
+		if (!isOpen) { try { history.pushState({ pvb: 1 }, '', window.location.pathname + window.location.search + '#a-construire'); } catch (e) { /* ignoré */ } }
+		isOpen = true;
+	}
+
+	function close(viaButton) {
+		if (!box || !isOpen) return;
+		isOpen = false;
+		box.classList.remove('is-on');
+		box.hidden = true;
+		doc.documentElement.style.overflow = '';
+		if (viaButton && window.location.hash === '#a-construire') { try { history.back(); } catch (e) { /* ignoré */ } }
+		if (lastFocus && lastFocus.focus) { try { lastFocus.focus({ preventScroll: true }); } catch (e) { /* ignoré */ } }
+	}
+
+	/* ============================================================
+	   09/11/2026 — RETOUR SUR UN APERÇU LAISSÉ OUVERT
+	   ------------------------------------------------------------
+	   L'aperçu est souvent ouvert, mis de côté, puis retrouvé plus tard
+	   dans un onglet. À ce moment-là on pose la question une seule fois,
+	   dans une fenêtre discrète, avec deux portes de sortie : reprendre
+	   la visite, ou découvrir les autres styles de mairies.
+	   Jamais au premier affichage, jamais deux fois, jamais pendant que
+	   la page « À construire » ou un prototype est ouvert.
+	   ============================================================ */
+	var AWAY_MS = 90000;   // absent au moins une minute et demie
+	var askBox = null, hiddenAt = 0, asked = false;
+
+	function askAvis(reason) {
+		if (asked || avisDone()) return;
+		if (isOpen || (viewer && !viewer.hidden)) return;
+		// Jamais pour Nathan (session admin ouverte), ni dans le cadre qui sert à
+		// photographier l'aperçu pour les mails (prospect/mail-visual.js).
+		try { if (window.localStorage.getItem('nm-portfolio-auth')) return; } catch (e) { /* stockage bloqué */ }
+		try { if (window.top !== window.self) return; } catch (e) { return; }
+		asked = true;
+		css();
+		if (!askBox) {
+			askBox = doc.createElement('div');
+			askBox.className = 'pvb-ask';
+			askBox.hidden = true;
+			askBox.setAttribute('role', 'dialog');
+			askBox.setAttribute('aria-modal', 'true');
+			askBox.setAttribute('aria-label', 'Votre avis sur l’aperçu');
+			doc.body.appendChild(askBox);
+			askBox.addEventListener('click', function (e) {
+				if (handleUndo(e, askBox)) return;
+				if (handleWhy(e, askBox)) return;
+				if (e.target === askBox || (e.target.closest && e.target.closest('[data-ask-close]'))) { closeAsk(); return; }
+				var rate = e.target.closest ? e.target.closest('[data-avis]') : null;
+				if (rate) {
+					var k = rate.getAttribute('data-avis');
+					var item = AVIS.filter(function (a) { return a.k === k; })[0];
+					if (item) { avisSend(item); avisSave(k); }
+					var zone = askBox.querySelector('.pvb-rate');
+					if (zone) zone.outerHTML = avisThanksHtml(k);
+					return;
+				}
+				var proto = e.target.closest ? e.target.closest('[data-proto]') : null;
+				if (proto) { closeAsk(); openProto(proto.getAttribute('data-proto')); }
+			});
+			doc.addEventListener('keydown', function (e) { if (askBox && !askBox.hidden && e.key === 'Escape') closeAsk(); });
+		}
+		askBox.style.setProperty('--pvb-accent', OPT.accent || '#0d9488');
+		askBox.style.setProperty('--pvb-accent-btn', accentForWhite(OPT.accent || '#0d9488'));
+		askBox.innerHTML =
+			'<div class="pvb-card">' +
+				'<h2><i class="ph-duotone ph-chat-teardrop-dots" aria-hidden="true"></i> Content de vous revoir !</h2>' +
+				'<p class="pvb-muted">Vous avez laissé cet aperçu' + (OPT.name ? ' (' + esc(OPT.name) + ')' : '') + ' ouvert. En un clic : qu’en avez-vous pensé ?</p>' +
+				avisButtonsHtml() +
+				(OPT.sector === 'mairie'
+					? '<p class="pvb-muted" style="margin-top:18px">Envie de voir d’autres identités graphiques ? Voici des sites de mairies complets, réalisés par Clic à l’aide :</p>' +
+					  '<div class="pvb-styles">' + PROTOS.map(styleCardHtml).join('') + '</div>'
+					: '') +
+				'<div class="pvb-acts"><button type="button" class="pvb-btn pvb-btn--main" data-ask-close><i class="ph-bold ph-arrow-right" aria-hidden="true"></i> Continuer ma visite</button></div>' +
+			'</div>';
+		askBox.hidden = false;
+		requestAnimationFrame(function () { askBox.classList.add('is-on'); mountShots(askBox); });
+	}
+	function closeAsk() {
+		if (!askBox) return;
+		askBox.classList.remove('is-on');
+		askBox.hidden = true;
+	}
+	function watchReturn() {
+		if (watchReturn.on) return;
+		watchReturn.on = true;
+		doc.addEventListener('visibilitychange', function () {
+			if (doc.visibilityState === 'hidden') { hiddenAt = Date.now(); return; }
+			if (hiddenAt && Date.now() - hiddenAt >= AWAY_MS) askAvis('retour');
+			hiddenAt = 0;
+		});
+	}
+
+	window.PvBuild = {
+		init: function (o) {
+			Object.keys(o || {}).forEach(function (k) { OPT[k] = o[k]; });
+			build();
+			if (window.location.hash === '#a-construire') { try { history.replaceState(null, '', window.location.pathname + window.location.search); } catch (e) { /* ignoré */ } }
+			watchReturn();
+		},
+		open: open,
+		close: function () { close(true); },
+		topicFor: topicFor,
+		openProto: openProto,
+		askAvis: askAvis,
+		extras: null
+	};
+})();

@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Civrieux — Maquette Tailwind</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@800&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com/3.4.13"></script>
+<script>
+  tailwind.config = {
+    darkMode: 'class',
+    theme: {
+      extend: {
+        fontFamily: { sans: ['system-ui', '-apple-system', '"Segoe UI"', 'sans-serif'] },
+        colors: {
+          brand: { DEFAULT: '#174A72', light: '#287DA5' },
+          teal: '#70B8C5',
+          leaf: '#52765D',
+          ink: '#263746',
+          muted: '#657887',
+          mist: '#F3F6F8'
+        }
+      }
+    }
+  }
+</script>
+</head>
+<body class="font-sans text-ink bg-white dark:bg-[#0D1D2A] dark:text-[#E5EEF4]">
+
+<div class="bg-[#103a5b] text-[#eaf3f8] text-[13px] py-1.5">
+  <div class="w-[min(1160px,calc(100%-36px))] mx-auto flex justify-between flex-wrap gap-1">
+    <span>Commune de Civrieux · Ain (01390)</span>
+    <span class="hidden sm:inline">Une question ? <a href="#contact" class="underline">Contacter la mairie</a></span>
+  </div>
+</div>
+
+<header class="sticky top-0 z-20 bg-white/90 dark:bg-[#0D1D2A]/95 backdrop-blur border-b border-slate-100 dark:border-slate-700/50">
+  <div class="w-[min(1160px,calc(100%-36px))] mx-auto h-20 flex items-center justify-between gap-5">
+    <a href="#" class="flex items-center gap-3 text-brand dark:text-slate-100 font-black tracking-[.14em]">
+      <span class="w-12 h-12 rounded-full bg-gradient-to-br from-brand to-brand-light grid place-items-center text-white text-xl shadow-lg shadow-brand/30">C</span>
+      <span>CIVRIEUX<small class="block text-[10px] tracking-[.12em] text-muted dark:text-slate-400 font-semibold">COMMUNE DE L'AIN</small></span>
+    </a>
+    <nav aria-label="Menu principal" class="hidden md:flex gap-1">
+      <a href="#ma-mairie" class="px-3 py-3 rounded-lg  text-sm text-slate-700 dark:text-slate-200 hover:bg-mist hover:text-brand dark:hover:bg-slate-700 dark:hover:text-white">Ma mairie</a>
+      <a href="#demarches" class="px-3 py-3 rounded-lg font-bold text-sm text-slate-700 dark:text-slate-200 hover:bg-mist hover:text-brand dark:hover:bg-slate-700 dark:hover:text-white">Mes démarches</a>
+      <a href="#famille" class="px-3 py-3 rounded-lg font-bold text-sm text-slate-700 dark:text-slate-200 hover:bg-mist hover:text-brand dark:hover:bg-slate-700 dark:hover:text-white">Enfance et famille</a>
+      <a href="#vie-locale" class="px-3 py-3 rounded-lg font-bold text-sm text-slate-700 dark:text-slate-200 hover:bg-mist hover:text-brand dark:hover:bg-slate-700 dark:hover:text-white">Vie locale</a>
+    </nav>
+    <div class="flex gap-2 items-center">
+      <button id="themeToggle" type="button" aria-pressed="false"
+        class="inline-flex items-center gap-1.5 border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 text-brand dark:text-slate-100 rounded-xl px-3 py-2.5 font-[750] text-[13px]">
+        <span id="themeIcon">☾</span><span id="themeLabel">Mode sombre</span>
+      </button>
+      <a href="#recherche" aria-label="Rechercher" class="hidden sm:inline-flex items-center justify-center bg-mist dark:bg-slate-700 text-brand dark:text-slate-100 rounded-xl px-3.5 py-2.5 font-[750]">⌕</a>
+      <a href="#contact" class="hidden lg:inline-flex items-center bg-brand text-white rounded-xl px-3.5 py-2.5 font-[750] text-sm">Nous contacter ↗</a>
+    </div>
+  </div>
+</header>
+
+<main>
+
+  <div class="relative overflow-hidden text-white bg-[radial-gradient(ellipse_at_82%_10%,#70b8c555,transparent_28%),linear-gradient(112deg,#123f62,#174A72_52%,#287DA5)]">
+    <div class="w-[min(1160px,calc(100%-36px))] mx-auto grid md:grid-cols-[1.2fr_.8fr] items-center gap-9 py-14 md:py-20 relative z-10">
+      <div>
+        <span class="text-[12px] uppercase tracking-[.15em] font-[850] text-[#a9dce4] before:content-[''] before:inline-block before:w-6 before:h-0.5 before:bg-teal before:align-middle before:mr-2">Au cœur de la Dombes</span>
+        <h1 class="text-[42px] md:text-[64px] leading-[1.02] tracking-[-.045em] my-4 font-bold">Bienvenue à<br>Civrieux.</h1>
+        <p class="max-w-[530px] text-[#e0edf3] text-lg">Un village vivant, entre nature, étangs et convivialité. Retrouvez ici les informations utiles à votre quotidien.</p>
+        <div class="mt-2">
+          <a href="#vie-locale" class="inline-block bg-white text-brand font-extrabold font-['Inter'] rounded-xl px-5 py-3.5 mr-2 mt-2">Découvrir la commune →</a>
+          <a href="#demarches" class="inline-block border border-white/50 text-white font-extrabold font-['Inter'] rounded-xl px-5 py-3.5 mt-2">Mes démarches</a>
+        </div>
+      </div>
+      <div class="relative h-[245px] rounded-[27px] overflow-hidden rotate-2 border border-white/35 shadow-2xl bg-[linear-gradient(#c5dfe1_0_45%,#8aa98b_46%_66%,#367c94_67%)]">
+        <i class="absolute right-[50px] top-[30px] w-12 h-12 rounded-full bg-[#f1e3bd]"></i>
+        <i class="absolute -left-[10%] bottom-[45px] w-[120%] h-[105px] rounded-t-full bg-[#78977a] -rotate-6"></i>
+        <i class="absolute -bottom-6 -left-[5%] w-[110%] h-[75px] rounded-t-full bg-brand-light"></i>
+      </div>
+    </div>
+  </div>
+
+  <div class="w-[min(1160px,calc(100%-36px))] mx-auto">
+    <div class="relative -mt-10 z-10 bg-white dark:bg-[#142B3B] p-5 rounded-[21px] shadow-xl border border-slate-100 dark:border-slate-700">
+      <div class="flex justify-between items-end mb-4">
+        <div>
+          <span class="text-brand-light text-xs uppercase tracking-[.15em] font-[850]">En un clic</span>
+          <h2 class="text-[26px] tracking-[-.03em] text-brand dark:text-[#A9D8E4] mt-0.5 font-bold">Vos accès rapides</h2>
+        </div>
+        <a href="#demarches" class="text-brand-light font-[850] whitespace-nowrap text-sm">Tous les services →</a>
+      </div>
+      <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3">
+        <a href="#demarches" class="min-h-[110px] border border-slate-100 dark:border-slate-700 bg-slate-50 dark:bg-[#172F40] rounded-2xl flex flex-col items-center justify-center text-center gap-2 p-3 text-[13px] font-extrabold text-slate-700 dark:text-slate-100 hover:-translate-y-1 hover:shadow-lg transition">
+          <span class="w-11 h-11 rounded-full grid place-items-center bg-[#e7f0f5] dark:bg-[#24465B] text-brand-light text-xl">▤</span>État civil &amp; démarches
+        </a>
+        <a href="#famille" class="min-h-[110px] border border-slate-100 dark:border-slate-700 bg-slate-50 dark:bg-[#172F40] rounded-2xl flex flex-col items-center justify-center text-center gap-2 p-3 text-[13px] font-extrabold text-slate-700 dark:text-slate-100 hover:-translate-y-1 hover:shadow-lg transition">
+          <span class="w-11 h-11 rounded-full grid place-items-center bg-[#eaf1eb] dark:bg-[#294638] text-leaf text-xl">⌂</span>Portail famille
+        </a>
+        <a href="#agenda" class="min-h-[110px] border border-slate-100 dark:border-slate-700 bg-slate-50 dark:bg-[#172F40] rounded-2xl flex flex-col items-center justify-center text-center gap-2 p-3 text-[13px] font-extrabold text-slate-700 dark:text-slate-100 hover:-translate-y-1 hover:shadow-lg transition">
+          <span class="w-11 h-11 rounded-full grid place-items-center bg-[#e7f0f5] dark:bg-[#24465B] text-brand-light text-xl">▦</span>Agenda communal
+        </a>
+        <a href="#ma-mairie" class="min-h-[110px] border border-slate-100 dark:border-slate-700 bg-slate-50 dark:bg-[#172F40] rounded-2xl flex flex-col items-center justify-center text-center gap-2 p-3 text-[13px] font-extrabold text-slate-700 dark:text-slate-100 hover:-translate-y-1 hover:shadow-lg transition">
+          <span class="w-11 h-11 rounded-full grid place-items-center bg-[#eaf1eb] dark:bg-[#294638] text-leaf text-xl">♜</span>Conseil municipal
+        </a>
+        <a href="#vie-locale" class="min-h-[110px] border border-slate-100 dark:border-slate-700 bg-slate-50 dark:bg-[#172F40] rounded-2xl flex flex-col items-center justify-center text-center gap-2 p-3 text-[13px] font-extrabold text-slate-700 dark:text-slate-100 hover:-translate-y-1 hover:shadow-lg transition">
+          <span class="w-11 h-11 rounded-full grid place-items-center bg-[#e7f0f5] dark:bg-[#24465B] text-brand-light text-xl">♧</span>Associations
+        </a>
+        <a href="#contact" class="min-h-[110px] border border-slate-100 dark:border-slate-700 bg-slate-50 dark:bg-[#172F40] rounded-2xl flex flex-col items-center justify-center text-center gap-2 p-3 text-[13px] font-extrabold text-slate-700 dark:text-slate-100 hover:-translate-y-1 hover:shadow-lg transition">
+          <span class="w-11 h-11 rounded-full grid place-items-center bg-[#eaf1eb] dark:bg-[#294638] text-leaf text-xl">✉</span>Contacter la mairie
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <section class="py-16">
+    <div class="w-[min(1160px,calc(100%-36px))] mx-auto">
+      <div class="flex justify-between items-end gap-5 mb-6 flex-wrap">
+        <div>
+          <span class="text-brand-light text-xs uppercase tracking-[.15em] font-[850]">À la une</span>
+          <h2 class="text-[26px] tracking-[-.03em] text-brand dark:text-[#A9D8E4] mt-0.5 font-bold">Les actualités de Civrieux</h2>
+          <p class="text-muted dark:text-slate-400 mt-1.5">Les dernières informations et nouvelles de la commune.</p>
+        </div>
+        <a href="#" class="text-brand-light font-[850] whitespace-nowrap text-sm">Toutes les actualités →</a>
+      </div>
+
+      <div class="grid md:grid-cols-[1.3fr_1fr_1fr] gap-4">
+        <article class="border border-slate-100 dark:border-slate-700 rounded-2xl overflow-hidden shadow-sm bg-white dark:bg-[#142B3B]">
+          <div class="h-[205px] bg-gradient-to-br from-[#cfe1e3] via-[#8ba9a3] to-brand-light"></div>
+          <div class="p-5">
+            <div class="text-[11px] uppercase tracking-[.1em] text-brand-light font-[850]">Vie municipale · Exemple</div>
+            <h3 class="text-lg leading-snug my-2 font-bold dark:text-slate-100">Bienvenue sur le futur site de Civrieux</h3>
+            <p class="text-sm text-muted dark:text-slate-400 mb-3">Un nouvel espace pour retrouver les informations municipales, vos démarches et les rendez-vous de la commune.</p>
+            <a href="#" class="text-sm font-extrabold text-brand-light">Lire l'article →</a>
+          </div>
+        </article>
+        <article class="border border-slate-100 dark:border-slate-700 rounded-2xl overflow-hidden shadow-sm bg-white dark:bg-[#142B3B]">
+          <div class="h-[175px] bg-gradient-to-br from-[#dbe9ed] via-[#b7cdbd] to-leaf"></div>
+          <div class="p-5">
+            <div class="text-[11px] uppercase tracking-[.1em] text-brand-light font-[850]">Enfance &amp; famille · Exemple</div>
+            <h3 class="text-lg leading-snug my-2 font-bold dark:text-slate-100">Informations aux familles</h3>
+            <p class="text-sm text-muted dark:text-slate-400 mb-3">Retrouvez les informations concernant l'école et les services périscolaires.</p>
+            <a href="#" class="text-sm font-extrabold text-brand-light">En savoir plus →</a>
+          </div>
+        </article>
+        <article class="border border-slate-100 dark:border-slate-700 rounded-2xl overflow-hidden shadow-sm bg-white dark:bg-[#142B3B]">
+          <div class="h-[175px] bg-gradient-to-br from-[#e9dfc7] via-[#a8c3b7] to-brand-light"></div>
+          <div class="p-5">
+            <div class="text-[11px] uppercase tracking-[.1em] text-brand-light font-[850]">Vie locale · Exemple</div>
+            <h3 class="text-lg leading-snug my-2 font-bold dark:text-slate-100">La vie associative à Civrieux</h3>
+            <p class="text-sm text-muted dark:text-slate-400 mb-3">Les associations font vivre le village tout au long de l'année.</p>
+            <a href="#" class="text-sm font-extrabold text-brand-light">Découvrir →</a>
+          </div>
+        </article>
+      </div>
+
+      <div class="bg-[#fff7e8] dark:bg-[#3A3020] border border-[#f0dfbd] dark:border-[#665332] text-[#7c6b4c] dark:text-[#EAD9B5] rounded-lg px-4 py-2.5 text-xs mt-5">
+        Maquette de démonstration : actualités, événements et textes fictifs à remplacer par des contenus validés.
+      </div>
+    </div>
+  </section>
+
+  <section id="agenda" class="bg-mist dark:bg-[#102536] py-16">
+    <div class="w-[min(1160px,calc(100%-36px))] mx-auto grid md:grid-cols-[.8fr_1.2fr] gap-9">
+      <div>
+        <span class="text-brand-light text-xs uppercase tracking-[.15em] font-[850]">À noter dans vos agendas</span>
+        <h2 class="text-[26px] tracking-[-.03em] text-brand dark:text-[#A9D8E4] mt-0.5 font-bold">Les prochains rendez-vous</h2>
+        <p class="text-muted dark:text-slate-400 mt-1.5">Les événements municipaux, associatifs et les temps forts de la vie du village.</p>
+        <a href="#" class="text-brand-light font-[850] text-sm mt-2 inline-block">Voir tout l'agenda →</a>
+      </div>
+      <div>
+        <div class="grid grid-cols-[68px_1fr_auto] items-center gap-4 bg-white dark:bg-[#172F40] border border-slate-100 dark:border-slate-700 rounded-2xl p-4 mb-3">
+          <div class="bg-[#e8f0f5] dark:bg-[#24465B] rounded-xl text-center p-2 text-brand dark:text-slate-100">
+            <b class="block text-2xl">--</b><small class="font-[850] uppercase text-[10px]">Date</small>
+          </div>
+          <div><h3 class="text-[15px] font-bold mb-0.5 dark:text-slate-100">Prochain événement communal</h3><p class="text-[13px] text-muted dark:text-slate-400">Lieu à préciser · Informations à venir</p></div>
+          <span class="text-[11px] font-extrabold text-leaf bg-[#edf3ee] dark:bg-[#294638] dark:text-[#B8D6BB] px-2.5 py-1.5 rounded-full">Commune</span>
+        </div>
+        <div class="grid grid-cols-[68px_1fr_auto] items-center gap-4 bg-white dark:bg-[#172F40] border border-slate-100 dark:border-slate-700 rounded-2xl p-4 mb-3">
+          <div class="bg-[#e8f0f5] dark:bg-[#24465B] rounded-xl text-center p-2 text-brand dark:text-slate-100">
+            <b class="block text-2xl">--</b><small class="font-[850] uppercase text-[10px]">Date</small>
+          </div>
+          <div><h3 class="text-[15px] font-bold mb-0.5 dark:text-slate-100">Rendez-vous associatif</h3><p class="text-[13px] text-muted dark:text-slate-400">Lieu à préciser · Informations à venir</p></div>
+          <span class="text-[11px] font-extrabold text-leaf bg-[#edf3ee] dark:bg-[#294638] dark:text-[#B8D6BB] px-2.5 py-1.5 rounded-full">Association</span>
+        </div>
+        <div class="grid grid-cols-[68px_1fr_auto] items-center gap-4 bg-white dark:bg-[#172F40] border border-slate-100 dark:border-slate-700 rounded-2xl p-4">
+          <div class="bg-[#e8f0f5] dark:bg-[#24465B] rounded-xl text-center p-2 text-brand dark:text-slate-100">
+            <b class="block text-2xl">--</b><small class="font-[850] uppercase text-[10px]">Date</small>
+          </div>
+          <div><h3 class="text-[15px] font-bold mb-0.5 dark:text-slate-100">Conseil municipal</h3><p class="text-[13px] text-muted dark:text-slate-400">Mairie de Civrieux · Date à confirmer</p></div>
+          <span class="text-[11px] font-extrabold text-leaf bg-[#edf3ee] dark:bg-[#294638] dark:text-[#B8D6BB] px-2.5 py-1.5 rounded-full">Municipal</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="ma-mairie" class="py-16">
+    <div class="w-[min(1160px,calc(100%-36px))] mx-auto grid md:grid-cols-2 gap-10 items-center">
+      <div class="relative h-[300px] rounded-[23px] overflow-hidden bg-[linear-gradient(#c5dfe1_0_43%,#8aa98b_44%_65%,#287da5_66%)]">
+        <i class="absolute -left-[10%] bottom-[75px] w-[120%] h-[130px] rounded-t-full bg-[#78977a] -rotate-6"></i>
+        <i class="absolute -left-[10%] -bottom-10 w-[120%] h-[100px] rounded-t-full bg-[#347b96]"></i>
+      </div>
+      <div>
+        <span class="text-brand-light text-xs uppercase tracking-[.15em] font-[850]">Votre commune</span>
+        <h2 class="text-[26px] tracking-[-.03em] text-brand dark:text-[#A9D8E4] mt-0.5 font-bold">Une mairie à votre écoute</h2>
+        <p class="text-muted dark:text-slate-400 mt-3">Retrouvez les élus, le conseil municipal des enfants, les commissions, les services municipaux et les décisions qui concernent la vie de Civrieux.</p>
+        <p class="text-muted dark:text-slate-400 mt-2">Procès-verbaux, marchés publics, budgets, arrêtés et documents d'urbanisme seront accessibles depuis votre espace municipal.</p>
+        <a href="#" class="inline-block bg-brand text-white font-extrabold font-['Inter'] rounded-xl px-5 py-3.5 mt-4">Découvrir ma mairie →</a>
+        <div class="flex gap-6 mt-6">
+          <div><b class="block text-brand dark:text-[#A9D8E4] text-2xl font-bold">01390</b><small class="text-muted dark:text-slate-400">Code postal</small></div>
+          <div><b class="block text-brand dark:text-[#A9D8E4] text-2xl font-bold">Ain</b><small class="text-muted dark:text-slate-400">Département</small></div>
+          <div><b class="block text-brand dark:text-[#A9D8E4] text-2xl font-bold">Dombes</b><small class="text-muted dark:text-slate-400">Territoire</small></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="demarches" class="bg-[#f8fafb] dark:bg-[#102536] py-16">
+    <div class="w-[min(1160px,calc(100%-36px))] mx-auto">
+      <span class="text-brand-light text-xs uppercase tracking-[.15em] font-[850]">Services en ligne</span>
+      <h2 class="text-[26px] tracking-[-.03em] text-brand dark:text-[#A9D8E4] mt-0.5 font-bold">Mes démarches</h2>
+      <p class="text-muted dark:text-slate-400 mt-1.5 mb-6">Préparer vos démarches et accéder aux services officiels.</p>
+      <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <article class="border border-slate-100 dark:border-slate-700 rounded-2xl p-5 bg-white dark:bg-[#142B3B]"><h3 class="font-bold dark:text-slate-100">État civil</h3><p class="text-sm text-muted dark:text-slate-400 mt-1">Naissance, mariage, PACS, décès et demandes d'actes.</p></article>
+        <article class="border border-slate-100 dark:border-slate-700 rounded-2xl p-5 bg-white dark:bg-[#142B3B]"><h3 class="font-bold dark:text-slate-100">Élections</h3><p class="text-sm text-muted dark:text-slate-400 mt-1">Inscription sur les listes électorales et informations pratiques.</p></article>
+        <article class="border border-slate-100 dark:border-slate-700 rounded-2xl p-5 bg-white dark:bg-[#142B3B]"><h3 class="font-bold dark:text-slate-100">Carte d'identité</h3><p class="text-sm text-muted dark:text-slate-400 mt-1">Pré-demande et informations sur les mairies équipées.</p></article>
+        <article class="border border-slate-100 dark:border-slate-700 rounded-2xl p-5 bg-white dark:bg-[#142B3B]"><h3 class="font-bold dark:text-slate-100">Permis &amp; carte grise</h3><p class="text-sm text-muted dark:text-slate-400 mt-1">Accès aux démarches officielles de l'ANTS.</p></article>
+      </div>
+    </div>
+  </section>
+
+  <section id="famille" class="py-16">
+    <div class="w-[min(1160px,calc(100%-36px))] mx-auto">
+      <span class="text-brand-light text-xs uppercase tracking-[.15em] font-[850]">Grandir à Civrieux</span>
+      <h2 class="text-[26px] tracking-[-.03em] text-brand dark:text-[#A9D8E4] mt-0.5 font-bold">Enfance et famille</h2>
+      <p class="text-muted dark:text-slate-400 mt-1.5 mb-6">Les services et informations utiles aux enfants, aux parents et aux familles.</p>
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <a href="#" class="min-h-[110px] border border-slate-100 dark:border-slate-700 bg-slate-50 dark:bg-[#172F40] rounded-2xl flex flex-col items-center justify-center text-center gap-2 p-3 text-[13px] font-extrabold text-slate-700 dark:text-slate-100"><span class="w-11 h-11 rounded-full grid place-items-center bg-[#e7f0f5] dark:bg-[#24465B] text-brand-light text-xl">⌂</span>École</a>
+        <a href="#" class="min-h-[110px] border border-slate-100 dark:border-slate-700 bg-slate-50 dark:bg-[#172F40] rounded-2xl flex flex-col items-center justify-center text-center gap-2 p-3 text-[13px] font-extrabold text-slate-700 dark:text-slate-100"><span class="w-11 h-11 rounded-full grid place-items-center bg-[#eaf1eb] dark:bg-[#294638] text-leaf text-xl">◷</span>Périscolaire &amp; inscriptions</a>
+        <a href="#" class="min-h-[110px] border border-slate-100 dark:border-slate-700 bg-slate-50 dark:bg-[#172F40] rounded-2xl flex flex-col items-center justify-center text-center gap-2 p-3 text-[13px] font-extrabold text-slate-700 dark:text-slate-100"><span class="w-11 h-11 rounded-full grid place-items-center bg-[#e7f0f5] dark:bg-[#24465B] text-brand-light text-xl">♡</span>CCAS</a>
+        <a href="#" class="min-h-[110px] border border-slate-100 dark:border-slate-700 bg-slate-50 dark:bg-[#172F40] rounded-2xl flex flex-col items-center justify-center text-center gap-2 p-3 text-[13px] font-extrabold text-slate-700 dark:text-slate-100"><span class="w-11 h-11 rounded-full grid place-items-center bg-[#eaf1eb] dark:bg-[#294638] text-leaf text-xl">✿</span>Cimetière</a>
+      </div>
+    </div>
+  </section>
+
+  <section id="vie-locale" class="bg-mist dark:bg-[#102536] py-16">
+    <div class="w-[min(1160px,calc(100%-36px))] mx-auto">
+      <span class="text-brand-light text-xs uppercase tracking-[.15em] font-[850]">Au quotidien</span>
+      <h2 class="text-[26px] tracking-[-.03em] text-brand dark:text-[#A9D8E4] mt-0.5 font-bold">La vie locale</h2>
+      <p class="text-muted dark:text-slate-400 mt-1.5 mb-6">Associations, commerces, professionnels de santé et services de proximité.</p>
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <a href="#" class="min-h-[110px] border border-slate-100 dark:border-slate-700 bg-white dark:bg-[#172F40] rounded-2xl flex flex-col items-center justify-center text-center gap-2 p-3 text-[13px] font-extrabold text-slate-700 dark:text-slate-100"><span class="w-11 h-11 rounded-full grid place-items-center bg-[#eaf1eb] dark:bg-[#294638] text-leaf text-xl">♧</span>Associations</a>
+        <a href="#" class="min-h-[110px] border border-slate-100 dark:border-slate-700 bg-white dark:bg-[#172F40] rounded-2xl flex flex-col items-center justify-center text-center gap-2 p-3 text-[13px] font-extrabold text-slate-700 dark:text-slate-100"><span class="w-11 h-11 rounded-full grid place-items-center bg-[#e7f0f5] dark:bg-[#24465B] text-brand-light text-xl">⌂</span>Commerces</a>
+        <a href="#" class="min-h-[110px] border border-slate-100 dark:border-slate-700 bg-white dark:bg-[#172F40] rounded-2xl flex flex-col items-center justify-center text-center gap-2 p-3 text-[13px] font-extrabold text-slate-700 dark:text-slate-100"><span class="w-11 h-11 rounded-full grid place-items-center bg-[#eaf1eb] dark:bg-[#294638] text-leaf text-xl">＋</span>Services &amp; santé</a>
+        <a href="#agenda" class="min-h-[110px] border border-slate-100 dark:border-slate-700 bg-white dark:bg-[#172F40] rounded-2xl flex flex-col items-center justify-center text-center gap-2 p-3 text-[13px] font-extrabold text-slate-700 dark:text-slate-100"><span class="w-11 h-11 rounded-full grid place-items-center bg-[#e7f0f5] dark:bg-[#24465B] text-brand-light text-xl">▦</span>Agenda</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="bg-[#123f62] text-white py-16">
+    <div class="w-[min(1160px,calc(100%-36px))] mx-auto grid md:grid-cols-2 gap-9 items-center">
+      <div>
+        <span class="text-teal text-xs uppercase tracking-[.15em] font-[850]">Le kiosque municipal</span>
+        <h2 class="text-[26px] tracking-[-.03em] text-white mt-0.5 font-bold">La lettre municipale</h2>
+        <p class="text-[#d9e8ef] mt-3">Retrouvez les dernières éditions de la lettre municipale et les informations qui font l'actualité de Civrieux.</p>
+        <a href="#" class="inline-block bg-white text-brand font-extrabold font-['Inter'] rounded-xl px-5 py-3.5 mt-4">Consulter les publications →</a>
+      </div>
+      <div class="flex items-center gap-5">
+        <div class="relative w-[105px] h-[140px] rounded-md flex-none shadow-2xl bg-[linear-gradient(160deg,#dce9e4_0_38%,#52765d_39%_70%,#174a72_71%)] before:content-['CIVRIEUX'] before:absolute before:top-2.5 before:left-2 before:text-brand before:text-[10px] before:font-black after:content-['LETTRE_MUNICIPALE'] after:whitespace-pre-line after:absolute after:bottom-2.5 after:left-2 after:text-white after:text-[11px] after:font-black"></div>
+        <div>
+          <b class="block">La lettre de Civrieux</b>
+          <p class="text-[#d9e8ef]">Dernière édition<br>PDF à publier</p>
+          <a href="#" class="text-[#bde1e8] font-extrabold">Toutes les éditions →</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="contact" class="py-16">
+    <div class="w-[min(1160px,calc(100%-36px))] mx-auto">
+      <span class="text-brand-light text-xs uppercase tracking-[.15em] font-[850]">Besoin d'aide ?</span>
+      <h2 class="text-[26px] tracking-[-.03em] text-brand dark:text-[#A9D8E4] mt-0.5 font-bold">La mairie de Civrieux</h2>
+      <p class="text-muted dark:text-slate-400 mt-1.5 mb-6">Coordonnées, horaires et informations pratiques à compléter après validation.</p>
+      <div class="grid sm:grid-cols-2 gap-4">
+        <article class="border border-slate-100 dark:border-slate-700 rounded-2xl p-5 bg-white dark:bg-[#142B3B]"><h3 class="font-bold dark:text-slate-100">Nous contacter</h3><p class="text-sm text-muted dark:text-slate-400 mt-1">Adresse, téléphone, courriel et formulaire de contact.</p></article>
+        <article class="border border-slate-100 dark:border-slate-700 rounded-2xl p-5 bg-white dark:bg-[#142B3B]"><h3 class="font-bold dark:text-slate-100">Horaires d'ouverture</h3><p class="text-sm text-muted dark:text-slate-400 mt-1">Les horaires d'accueil du public seront affichés ici après validation par le secrétariat.</p></article>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="bg-[#102f47] text-[#d8e5ec] py-12">
+  <div class="w-[min(1160px,calc(100%-36px))] mx-auto">
+    <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div>
+        <div class="flex items-center gap-3 text-white font-black tracking-[.14em]">
+          <span class="w-12 h-12 rounded-full bg-gradient-to-br from-brand to-brand-light grid place-items-center text-white text-xl">C</span>
+          <span>CIVRIEUX<small class="block text-[10px] tracking-[.12em] text-[#c1d2dc] font-semibold">COMMUNE DE L'AIN</small></span>
+        </div>
+        <p class="text-[13px] text-[#c1d2dc] mt-3">Le site officiel de la commune de Civrieux, au cœur de la Dombes.</p>
+      </div>
+      <div>
+        <h3 class="text-white text-[15px] font-bold mb-2">Ma mairie</h3>
+        <a href="#ma-mairie" class="block text-[13px] text-[#c1d2dc] my-2">Les élus</a>
+        <a href="#ma-mairie" class="block text-[13px] text-[#c1d2dc] my-2">Conseil municipal</a>
+        <a href="#ma-mairie" class="block text-[13px] text-[#c1d2dc] my-2">Publications officielles</a>
+        <a href="#ma-mairie" class="block text-[13px] text-[#c1d2dc] my-2">Urbanisme &amp; PLU</a>
+      </div>
+      <div>
+        <h3 class="text-white text-[15px] font-bold mb-2">Mes démarches</h3>
+        <a href="#demarches" class="block text-[13px] text-[#c1d2dc] my-2">État civil</a>
+        <a href="#demarches" class="block text-[13px] text-[#c1d2dc] my-2">Élections</a>
+        <a href="#demarches" class="block text-[13px] text-[#c1d2dc] my-2">ANTS</a>
+        <a href="#contact" class="block text-[13px] text-[#c1d2dc] my-2">Contacter la mairie</a>
+      </div>
+      <div>
+        <h3 class="text-white text-[15px] font-bold mb-2">En ligne</h3>
+        <a href="#famille" class="block text-[13px] text-[#c1d2dc] my-2">Portail famille</a>
+        <a href="#vie-locale" class="block text-[13px] text-[#c1d2dc] my-2">Associations</a>
+        <a href="#agenda" class="block text-[13px] text-[#c1d2dc] my-2">Agenda</a>
+        <a href="#" class="block text-[13px] text-[#c1d2dc] my-2">Mentions légales</a>
+        <a href="#" class="block text-[13px] text-[#c1d2dc] my-2">Accessibilité</a>
+      </div>
+    </div>
+    <div class="border-t border-white/20 mt-7 pt-4 text-xs text-[#a9bfcc] flex justify-between flex-wrap gap-2">
+      <span>© Commune de Civrieux · Maquette de travail</span>
+      <span>Mentions légales · Confidentialité · Accessibilité</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+(() => {
+  const root = document.documentElement, btn = document.getElementById('themeToggle');
+  if (!btn) return;
+  const label = document.getElementById('themeLabel'), icon = document.getElementById('themeIcon');
+  let saved = null;
+  try { saved = localStorage.getItem('civrieux-theme'); } catch (e) {}
+
+  function apply(mode) {
+    root.classList.toggle('dark', mode === 'dark');
+    const dark = mode === 'dark';
+    btn.setAttribute('aria-pressed', String(dark));
+    btn.setAttribute('aria-label', dark ? 'Activer le thème clair' : 'Activer le thème sombre');
+    label.textContent = dark ? 'Mode clair' : 'Mode sombre';
+    icon.textContent = dark ? '☀' : '☾';
+  }
+
+  apply(saved === 'dark' ? 'dark' : 'light');
+
+  btn.addEventListener('click', () => {
+    const next = root.classList.contains('dark') ? 'light' : 'dark';
+    apply(next);
+    try { localStorage.setItem('civrieux-theme', next); } catch (e) {}
+  });
+})();
+</script>
+</body>
+</html>

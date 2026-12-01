@@ -1,0 +1,22 @@
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+
+/* Les composants (<x-layout.theme-toggle>) basculent une classe `dark` sur <html>. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+    /* Pile système volontairement conservée pour le texte courant ; Inter 800
+       (chargée dans le layout) ne sert qu'aux boutons d'appel à l'action. */
+    --font-sans: system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+    /* Palette validée sur la maquette. */
+    --color-brand: #174A72;
+    --color-brand-light: #287DA5;
+    --color-teal: #70B8C5;
+    --color-leaf: #52765D;
+    --color-ink: #263746;
+    --color-muted: #657887;
+    --color-mist: #F3F6F8;
+}
